@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Dance It! - Control</title>
+  <link rel="manifest" href="/manifest-control.webmanifest" />
+  <meta name="theme-color" content="#0d081d" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Dance It! Control" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0d081d;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #ff2e93, #00e5ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(0, 0, 0, 0.4);
+      color: #fff;
+      font-size: 1rem;
+      margin: 16px 0;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, #ff2e93, #9d00ff);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mark { width: 92px; height: 92px; display: block; margin: 0 auto 12px; filter: drop-shadow(0 6px 16px rgba(255,10,165,0.4)); }
+    .active-view { display: none; }
+    .pulse {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      margin: 24px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      border: 4px solid #00e5ff;
+      transition: transform 0.08s ease;
+    }
+    button + button { margin-top: 10px; }
+    button.secondary { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); }
+    button.pause {
+      position: fixed; top: 16px; right: 16px; z-index: 10;
+      width: auto; margin: 0; padding: 12px 18px;
+      background: linear-gradient(90deg, #00b8d9, #0077ff);
+      font-size: 1rem; border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    }
+    .status {
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.75);
+      margin-top: 8px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 62px);
+      grid-template-rows: repeat(3, 52px);
+      gap: 8px;
+      justify-content: center;
+      margin: 18px auto 6px;
+    }
+    .dpad button {
+      width: 62px; height: 52px; padding: 0; margin: 0;
+      border-radius: 14px; font-size: 1.25rem;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .dpad button.ok {
+      background: linear-gradient(90deg, #ff2e93, #9d00ff);
+      border: none; font-size: 0.95rem; font-weight: 800;
+    }
+    .dpad .empty { visibility: hidden; }
+    .avatar-picker {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin: 0 0 16px;
+    }
+    .avatar-picker button {
+      width: 52px; height: 52px; padding: 0; margin: 0; flex: none;
+      border-radius: 50%; font-size: 1.2rem;
+    }
+    .avatar-show {
+      width: 110px; height: 110px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3.6rem; line-height: 1;
+      background: rgba(0,229,255,0.12); border: 3px solid #00e5ff;
+      transition: transform 0.12s ease;
+      overflow: hidden;
+    }
+    .avatar-show img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-show.bump { transform: scale(1.12); }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="danceit-logo" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#ff0aa5"/>
+  <g transform="translate(256 256) scale(1.0) translate(-256 -256)">
+    <circle cx="256" cy="262" r="186" fill="#dff4ff" stroke="#fff" stroke-width="16"/>
+    <g transform="translate(256 256) scale(0.86) translate(-256 -256)" fill="none" stroke="#ff0aa5" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="266" cy="146" r="30" fill="#ff0aa5" stroke="none"/>
+      <path d="M264 192 L250 288"/>
+      <path d="M264 214 L336 198 L372 130"/>
+      <path d="M260 216 L196 228 L150 286"/>
+      <path d="M252 288 L212 338 L224 396"/>
+      <path d="M252 288 L304 322 L338 386"/>
+    </g>
+    <path d="M408 64 Q408 98 442 98 Q408 98 408 132 Q408 98 374 98 Q408 98 408 64Z" fill="#fff"/><path d="M112 392 Q112 418 138 418 Q112 418 112 444 Q112 418 86 418 Q112 418 112 392Z" fill="#fff"/><path d="M446 152 Q446 168 462 168 Q446 168 446 184 Q446 168 430 168 Q446 168 446 152Z" fill="#dff4ff"/>
+  </g>
+</symbol></svg>
+  <div class="card" id="setupView">
+    <svg class="mark" aria-hidden="true"><use href="#danceit-logo"/></svg>
+    <h1>DANCE IT!</h1>
+    <p>Sostén el celular con la mano derecha mientras bailas.</p>
+    <input type="text" id="nameInput" placeholder="Tu nombre (ej. Alex)" maxlength="18" />
+    <p class="status" style="margin-bottom:8px;">Elige tu avatar</p>
+    <div class="avatar-picker">
+      <button type="button" id="avatarPrev" class="secondary">◀</button>
+      <div class="avatar-show" id="avatarShow">🕺</div>
+      <button type="button" id="avatarNext" class="secondary">▶</button>
+    </div>
+    <button id="joinBtn">Conectar y Activar Sensor</button>
+    <p class="status" id="errMsg"></p>
+    <p class="status" id="accountInfo"></p>
+    <button type="button" class="secondary" id="installBtn" style="display:none; margin-top:14px;">📲 Instalar app</button>
+  </div>
+
+  <div class="card active-view" id="activeView">
+    <h2 id="playerTitle">Jugador</h2>
+    <div class="pulse" id="pulseCircle">LISTO</div>
+    <p class="status" id="sensorStatus">Leyendo movimiento...</p>
+    <p class="status" id="accountStats"></p>
+    <div class="dpad" id="dpad">
+      <div class="empty"></div>
+      <button type="button" data-dir="up">▲</button>
+      <div class="empty"></div>
+      <button type="button" data-dir="left">◀</button>
+      <button type="button" class="ok" data-dir="ok">OK</button>
+      <button type="button" data-dir="right">▶</button>
+      <div class="empty"></div>
+      <button type="button" data-dir="down">▼</button>
+      <div class="empty"></div>
+    </div>
+    <div class="pause-menu" id="pauseMenu" style="display:none; margin-top:16px;">
+      <button type="button" id="resumeBtn">▶ Reanudar</button>
+      <button type="button" class="secondary" id="restartBtn">🔄 Reiniciar</button>
+      <button type="button" class="secondary" id="quitBtn">🚪 Salir</button>
+    </div>
+    <button class="pause" id="pauseBtn">⏸ PAUSAR</button>
+  </div>
+
+  <div class="card active-view" id="confirmView">
+    <h2>¿Listo para bailar?</h2>
+    <p class="status" id="confirmSong"></p>
+    <div id="coachPicker" style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin:14px 0; background:rgba(255,255,255,0.08); padding:10px 12px; border-radius:12px;">
+      <button type="button" id="coachPrev" class="secondary" style="width:48px; margin:0; padding:10px;">◀</button>
+      <span id="coachLabel" style="font-weight:700; font-size:0.95rem;">Coach 1</span>
+      <button type="button" id="coachNext" class="secondary" style="width:48px; margin:0; padding:10px;">▶</button>
+    </div>
+    <button id="yesBtn">¡Sí, vamos!</button>
+    <button class="secondary" id="noBtn">Ahora no</button>
+  </div>
+
+  <script>
+    const setupView = document.getElementById('setupView');
+    const activeView = document.getElementById('activeView');
+    const joinBtn = document.getElementById('joinBtn');
+    const nameInput = document.getElementById('nameInput');
+    const errMsg = document.getElementById('errMsg');
+    const playerTitle = document.getElementById('playerTitle');
+    const pulseCircle = document.getElementById('pulseCircle');
+    const sensorStatus = document.getElementById('sensorStatus');
+
+    const confirmView = document.getElementById('confirmView');
+    const confirmSong = document.getElementById('confirmSong');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const dpad = document.getElementById('dpad');
+    const pauseMenu = document.getElementById('pauseMenu');
+
+    /* ---------- Cuenta persistente (localStorage) ---------- */
+    const PROFILE_KEY = 'danceit_profile';
+    function loadProfile() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+        if (p && typeof p === 'object') {
+          return {
+            uid: p.uid || null,
+            name: p.name || '',
+            total: Number(p.total) || 0,
+            best: Number(p.best) || 0,
+            games: Number(p.games) || 0,
+            avatar: Number.isInteger(p.avatar) ? p.avatar : 0
+          };
+        }
+      } catch {}
+      return { uid: null, name: '', total: 0, best: 0, games: 0, avatar: 0 };
+    }
+    function saveProfile() {
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch {}
+    }
+    const profile = loadProfile();
+    if (!profile.uid) {
+      profile.uid = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      saveProfile();
+    }
+    let myId = null;
+    let myName = '';
+    const accountInfo = document.getElementById('accountInfo');
+    const accountStats = document.getElementById('accountStats');
+    function renderAccount() {
+      const txt = profile.games > 0
+        ? `🏆 Total: ${profile.total} pts · Mejor: ${profile.best} · Partidas: ${profile.games}`
+        : '';
+      accountInfo.textContent = profile.name && profile.games > 0 ? `Bienvenido de vuelta, ${profile.name}. ${txt}` : '';
+      accountStats.textContent = txt;
+    }
+    if (profile.name) nameInput.value = profile.name;
+    renderAccount();
+
+    /* ---------- Avatares ---------- */
+    const AVATARS = [
+      'https://static.wikia.nocookie.net/justdance/images/e/ed/AdventurerKids_1065.png/revision/latest?cb=20191019065110',
+      'https://static.wikia.nocookie.net/justdance/images/a/a6/MedievalKids_1062.png/revision/latest?cb=20191019065404',
+      'https://static.wikia.nocookie.net/justdance/images/4/46/Balletkids_p1_ava.png/revision/latest?cb=20201105213635',
+      'https://static.wikia.nocookie.net/justdance/images/9/98/Levelup_p2_ava.png/revision/latest?cb=20211103235815',
+      'https://static.wikia.nocookie.net/justdance/images/f/f1/Stopdropandroll_p2_ava.png/revision/latest?cb=20211104001307',
+      'https://static.wikia.nocookie.net/justdance/images/0/0a/Jerusalema_p1_ava.png/revision/latest?cb=20211104170341'
+    ];
+    AVATARS.forEach((u) => { const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.src = u; });
+    let avatarIndex = profile.avatar >= 0 && profile.avatar < AVATARS.length ? profile.avatar : 0;
+    let selectedAvatar = avatarIndex;
+    const avatarShow = document.getElementById('avatarShow');
+    const avatarImg = document.createElement('img');
+    avatarImg.referrerPolicy = 'no-referrer';
+    avatarImg.alt = '';
+    avatarImg.src = AVATARS[avatarIndex];
+    avatarShow.replaceChildren(avatarImg);
+
+    function moveAvatar(delta) {
+      avatarIndex = (avatarIndex + delta + AVATARS.length) % AVATARS.length;
+      selectedAvatar = avatarIndex;
+      avatarImg.src = AVATARS[avatarIndex];
+      if (ws && ws.readyState === WebSocket.OPEN && myId) {
+        sendMsg({ type: 'avatar', playerId: myId, avatar: selectedAvatar });
+      }
+      avatarShow.classList.add('bump');
+      setTimeout(() => avatarShow.classList.remove('bump'), 120);
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+    document.getElementById('avatarPrev').addEventListener('click', () => moveAvatar(-1));
+    document.getElementById('avatarNext').addEventListener('click', () => moveAvatar(1));
+
+    let paused = false;
+    let playing = false;
+    let lastBuzz = 0;
+    let coaches = ['Coach 1'];
+    let coachIndex = 0;
+    const coachLabel = document.getElementById('coachLabel');
+    function updateCoach(delta) {
+      if (!coaches.length) return;
+      coachIndex = (coachIndex + delta + coaches.length) % coaches.length;
+      coachLabel.textContent = coaches[coachIndex];
+      if (navigator.vibrate) navigator.vibrate(20);
+      sendMsg({ type: 'coach', index: coachIndex });
+    }
+    document.getElementById('coachPrev').addEventListener('click', () => updateCoach(-1));
+    document.getElementById('coachNext').addEventListener('click', () => updateCoach(1));
+
+    document.getElementById('resumeBtn').addEventListener('click', () => {
+      if (navigator.vibrate) navigator.vibrate(25);
+      sendMsg({ type: 'pause_toggle' });
+    });
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      if (navigator.vibrate) navigator.vibrate(35);
+      sendMsg({ type: 'restart_song' });
+    });
+    document.getElementById('quitBtn').addEventListener('click', () => {
+      if (navigator.vibrate) navigator.vibrate(35);
+      sendMsg({ type: 'quit_song' });
+    });
+
+    dpad.querySelectorAll('button[data-dir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (navigator.vibrate) navigator.vibrate(25);
+        sendMsg({ type: 'nav', dir: btn.dataset.dir });
+      });
+    });
+
+    function buzz(intensity) {
+      if (!navigator.vibrate) return;
+      if (intensity > 16) navigator.vibrate([60, 30, 60]);
+      else if (intensity > 10) navigator.vibrate(60);
+      else navigator.vibrate(25);
+    }
+
+    function showActive() { confirmView.style.display = 'none'; activeView.style.display = 'block'; }
+    function setPaused(p) {
+      paused = p;
+      pauseBtn.textContent = p ? '▶ SEGUIR' : '⏸ PAUSAR';
+      pauseMenu.style.display = (playing && p) ? 'block' : 'none';
+      sensorStatus.textContent = p ? 'En pausa' : 'A bailar!';
+    }
+    function sendMsg(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+    document.getElementById('yesBtn').addEventListener('click', () => {
+      sendMsg({ type: 'confirm', accept: true });
+      showActive();
+      sensorStatus.textContent = 'Esperando a los demás...';
+    });
+    document.getElementById('noBtn').addEventListener('click', () => {
+      sendMsg({ type: 'confirm', accept: false });
+      showActive();
+    });
+    pauseBtn.addEventListener('click', () => {
+      sendMsg({ type: 'pause_toggle' });
+      sensorStatus.textContent = 'Enviando...';
+    });
+
+    let ws = null;
+    let lastSent = 0;
+
+    async function requestMotionPermission() {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== 'granted') throw new Error('Permiso de sensor denegado');
+      }
+    }
+
+    joinBtn.addEventListener('click', async () => {
+      errMsg.textContent = '';
+      try {
+        await requestMotionPermission();
+      } catch (e) {
+        errMsg.textContent = e.message;
+        return;
+      }
+
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}`);
+
+      ws.onopen = () => {
+        const cleanName = nameInput.value.trim() || 'Bailarín';
+        const encodedName = `\u200B${'\u200C'.repeat(selectedAvatar)}\u200B${cleanName}`;
+        ws.send(JSON.stringify({
+          type: 'register',
+          role: 'controller',
+          name: encodedName,
+          uid: profile.uid,
+          avatar: selectedAvatar
+        }));
+      };
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'assigned') {
+          setupView.style.display = 'none';
+          activeView.style.display = 'block';
+          myId = msg.id || msg.playerId || null;
+          const cleanAssigned = String(msg.name || '').replace(/^\u200B\u200C*\u200B/, '') || 'Bailarín';
+          myName = cleanAssigned;
+          profile.name = (nameInput.value.trim() || cleanAssigned || '').slice(0, 18);
+          profile.avatar = selectedAvatar;
+          saveProfile();
+          renderAccount();
+          sendMsg({ type: 'avatar', playerId: myId, avatar: selectedAvatar });
+          playerTitle.textContent = cleanAssigned;
+          const titleImg = new Image();
+          titleImg.referrerPolicy = 'no-referrer';
+          titleImg.src = AVATARS[selectedAvatar];
+          titleImg.style.cssText = 'width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;background:rgba(255,255,255,0.1);';
+          playerTitle.prepend(titleImg);
+          playerTitle.style.color = msg.color;
+          pulseCircle.style.borderColor = msg.color;
+          startMotion();
+        } else if (msg.type === 'request_avatar') {
+          sendMsg({ type: 'avatar', playerId: myId, avatar: selectedAvatar });
+        } else if (msg.type === 'confirm_request') {
+          confirmSong.textContent = msg.title || '';
+          coaches = Array.isArray(msg.coaches) && msg.coaches.length ? msg.coaches : ['Coach 1'];
+          coachIndex = 0;
+          coachLabel.textContent = coaches[0];
+          activeView.style.display = 'none';
+          confirmView.style.display = 'block';
+        } else if (msg.type === 'game_start') {
+          playing = true;
+          dpad.style.display = 'none';
+          showActive();
+          setPaused(false);
+        } else if (msg.type === 'game_paused') {
+          setPaused(msg.paused);
+        } else if (msg.type === 'game_end') {
+          if (msg.finished && Array.isArray(msg.results)) {
+            const mine = msg.results.find((r) => (myId && r.id === myId) || r.name === myName);
+            if (mine && Number(mine.score) > 0) {
+              profile.total += Number(mine.score);
+              profile.best = Math.max(profile.best, Number(mine.score));
+              profile.games += 1;
+              saveProfile();
+              renderAccount();
+            }
+          }
+          playing = false;
+          dpad.style.display = 'grid';
+          showActive();
+          setPaused(false);
+          sensorStatus.textContent = 'Leyendo movimiento...';
+        }
+      };
+
+      ws.onerror = () => {
+        errMsg.textContent = 'No se pudo conectar al servidor.';
+      };
+    });
+
+    function startMotion() {
+      window.addEventListener('devicemotion', (e) => {
+        const acc = e.acceleration && e.acceleration.x !== null
+          ? e.acceleration
+          : e.accelerationIncludingGravity;
+        if (!acc) return;
+
+        const ax = acc.x || 0;
+        const ay = acc.y || 0;
+        const az = acc.z || 0;
+        const rawMag = Math.sqrt(ax * ax + ay * ay + az * az);
+        const intensity = e.acceleration && e.acceleration.x !== null
+          ? rawMag
+          : Math.max(0, Math.abs(rawMag - 9.81));
+
+        const scale = 1 + Math.min(0.45, intensity / 30);
+        pulseCircle.style.transform = `scale(${scale})`;
+
+        const now = Date.now();
+        if (playing && !paused && intensity > 6 && now - lastBuzz > 320) {
+          lastBuzz = now;
+          buzz(intensity);
+        }
+        if (ws && ws.readyState === 1 && now - lastSent > 50) {
+          lastSent = now;
+          ws.send(JSON.stringify({ type: 'motion', intensity, ax, ay, az }));
+          sensorStatus.textContent = `Intensidad: ${intensity.toFixed(1)}`;
+        }
+      });
+    }
+  </script>
+  <script>
+    /* ---------- PWA: service worker + botón de instalar ---------- */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+    }
+    (() => {
+      const btn = document.getElementById('installBtn');
+      let deferred = null;
+      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (btn) btn.style.display = 'block'; });
+      window.addEventListener('appinstalled', () => { deferred = null; if (btn) btn.style.display = 'none'; });
+      if (btn) btn.addEventListener('click', async () => {
+        if (!deferred) return;
+        deferred.prompt();
+        try { await deferred.userChoice; } catch {}
+        deferred = null; btn.style.display = 'none';
+      });
+    })();
+  </script>
+</body>
+</html>

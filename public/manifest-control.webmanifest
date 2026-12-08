@@ -1,0 +1,18 @@
+{
+  "id": "/?app=control",
+  "name": "Dance It! Control",
+  "short_name": "Control",
+  "description": "Control con sensor de movimiento para Dance It!",
+  "lang": "es",
+  "start_url": "/control",
+  "scope": "/control",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d081d",
+  "theme_color": "#0d081d",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
